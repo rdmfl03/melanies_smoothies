@@ -20,7 +20,7 @@ pd_df = my_dataframe.to_pandas()
 
 ingredients_list = st.multiselect(
     "Choose up to 5 ingredients:",
-    my_dataframe,
+    pd_df['FRUIT_NAME'].tolist(),
     max_selections=5
 )
 
@@ -34,19 +34,32 @@ if ingredients_list:
             pd_df['FRUIT_NAME'] == fruit_chosen,
             'SEARCH_ON'
         ].iloc[0]
- 
+
         st.subheader(fruit_chosen + ' Nutrition Information')
 
-        smoothiefroot_response = requests.get(
-            "https://my.smoothiefroot.com/api/fruit/" + search_on,
-            timeout=15
-        )
-        smoothiefroot_response.raise_for_status()
+        try:
+            smoothiefroot_response = requests.get(
+                "https://my.smoothiefroot.com/api/fruit/" + search_on,
+                timeout=15
+            )
+            smoothiefroot_response.raise_for_status()
 
-        sf_df = st.dataframe(
-            data=smoothiefroot_response.json(),
-            use_container_width=True
-        )
+            sf_df = st.dataframe(
+                data=smoothiefroot_response.json(),
+                use_container_width=True
+            )
+
+        except requests.exceptions.RequestException:
+            st.warning(
+                f"Nährwertdaten für {fruit_chosen} "
+                "sind momentan nicht verfügbar."
+            )
+
+        except ValueError:
+            st.warning(
+                f"Die Nährwertdaten für {fruit_chosen} "
+                "konnten nicht gelesen werden."
+            )
 
     my_insert_stmt = """insert into smoothies.public.orders(ingredients, name_on_order)
         values ('""" + ingredients_string + """', '""" + name_on_order + """')"""
